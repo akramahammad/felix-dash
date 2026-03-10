@@ -1,0 +1,2080 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8" /><title>Twitter Analysis</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap');
+
+  :root{
+    --bg:#ffffff; --card:#ffffff; --soft:#f7f9fc; --soft2:#e5e8ef; --text:#072447; --muted:#54698d;
+    --pos:#2ec27e; --neg:#ff5c5c; --neu:#f0b429; --chip:#e5e8ef; --chipBorder:#d0d6e5; --shadow:0 10px 30px rgba(0,0,0,.10);
+  }
+
+  *{box-sizing:border-box; font-family: 'Plus Jakarta Sans', sans-serif;}
+
+  body{
+    margin:0;
+    background:#ffffff;
+    color:var(--text);
+  }
+
+  .wrap{max-width:1150px;margin:34px auto;padding:0 20px;}
+
+
+  .title{font-size:28px; font-weight:800; letter-spacing:.4px; margin:0 0 6px; color:#072447;}
+  .muted{color:var(--muted)}
+  .section{margin-top:24px;}
+
+  table{border-collapse:collapse;width:100%;color:#072447;margin-top:10px;}
+  th,td{border:1px solid #e5e8ef;padding:8px;font-size:13px;vertical-align:top}
+  th{background:#f0f2f8; color:#072447;}
+    .summary-table td{ font-weight:600; } 
+
+  .grid{display:grid; grid-template-columns: 1fr 1fr; gap:18px;}
+  @media(max-width:900px){ .grid{grid-template-columns:1fr; } }
+
+  .bank-head{margin:24px 0 6px; font-size:22px; font-weight:800; color:#072447}
+
+  .post{
+    position:relative; /* for corner logo */
+    background: var(--card);
+    border:1px solid var(--soft2); border-radius:18px; padding:16px; box-shadow:var(--shadow);
+    transition:transform .2s ease, border-color .2s ease; color:var(--text);
+  }
+  .post-neg{
+    background:#fff0f0;
+    border:1px solid #ff5c5c;
+    color:#072447;
+  }
+  .post:hover{ transform: translateY(-2px); border-color:#b0bcd4; }
+
+  /* Add corner logo (top-right) */
+  .post::after {
+    content:"";
+    position:absolute;
+    top:10px; right:10px;
+    width:28px; height:28px;
+    background:url('corner_logo.png') no-repeat center center;
+    background-size:contain;
+    opacity:0.7;
+  }
+
+  .head{display:flex; gap:12px; align-items:flex-start; margin-bottom:8px;}
+  .meta{display:flex; flex-direction:column; gap:6px;}
+  .name, .bank, .date { color:#072447; font-size:13px; }
+  .text-summary{ color:#072447; line-height:1.55; }
+
+  mark{ background:#ffeb3b; color:#000; padding:0 3px; border-radius:4px; }
+
+  .badges{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:8px;}
+  .badge{font-size:12px; padding:4px 10px; border-radius:999px; border:1px solid #d0d6e5; background:#f2f4f8; color:#072447;}
+  .badge-pos{border-color:#1f7a55; background:#e6f8f0; color:#1f7a55;}
+  .badge-neg{border-color:#ff5c5c; background:#d7d2cb; color:#ff0000;}
+  .badge-neu{border-color:#f0b429; background:#fff7e0; color:#b37400;}
+
+  .stats{display:flex; gap:10px; margin-top:10px; flex-wrap:wrap;}
+  .chip{background:#f7f9fc; border:1px solid var(--chipBorder); color:#072447;
+        border-radius:10px; padding:6px 10px; font-size:12px;}
+  .tag{padding:3px 8px; border-radius:999px; border:1px dashed #d0d6e5; color:#54698d; font-size:12px;}
+  .hr{border:0;height:1px;background:#e5e8ef; margin:20px 0;}
+
+  .highlights { margin: 6px 0 10px; padding-left: 18px; }
+  .highlights li { margin: 2px 0; }
+  .hl-title { margin-top: 6px; font-weight: 700; color: #072447; }
+
+    /* ---------- Tables ---------- */
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      color: #072447;
+      margin-top: 10px;
+    }
+    
+    th, td {
+      border: 1px solid var(--soft2);
+      padding: 10px 8px;
+      font-size: 13px;
+      vertical-align: middle;
+    }
+    
+    /* Header style */
+    .summary-table th {
+      background: #072447;   /* navy header */
+      color: #ffffff;        /* white text */
+      font-weight: 700;
+      text-align: center;    /* center align all headers */
+    }
+    
+    /* Row style */
+    .summary-table td {
+      font-weight: 600;
+      background: #e4e1dc;   /* table rows background */
+      text-align: center;    /* center align all cells by default */
+    }
+
+    /* Override for Bank Name column (first col only) */
+    .summary-table td:first-child,
+    .summary-table th:first-child {
+      text-align: left;      /* keep Bank Name left aligned */
+      padding-left: 14px;    /* add breathing space */
+    }
+    /* Negative Post Card */
+    .post-neg {
+      background: #DAD6D0;        /* new background */
+      border: 1px solid #b23b3b;  /* keep a subtle red border (optional) */
+      color: #072447;             /* ensure text stays readable */
+    }
+
+    /* --- HERO fix: force 2-col grid with 3 stacked rows --- */
+        
+/* GRID: 2 columns, 3 rows; logo spans all 3 rows */
+.hero-grid{
+  display:grid;
+  grid-template-columns: auto 1fr;  /* left = logo, right = text column */
+  grid-template-rows: auto auto auto;
+  column-gap: 24px;
+  align-items:center;               /* align items vertically in their rows */
+  justify-content:center;           /* center whole block on the page */
+  margin: 16px 0 24px;
+}
+
+/* LOGO: small, fixed height so it never forces wrapping */
+.hero-logo{
+  grid-row: 1 / span 3;             /* span all three rows */
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.hero-logo img{
+  height: 60px;                     /* ↓ reduce if needed (e.g., 100px) */
+  width: auto;
+  display:block;
+}
+
+/* Each row on the right is its own centered line */
+.hero-row{
+  display:flex;
+  justify-content:center;            /* center text horizontally in the row */
+  text-align:center;
+  color:#0a2540;
+}
+
+.hero-row h1{
+  margin:0 0 4px 0;
+  font-size: 28px;                   /* adjust to taste */
+  font-weight:800;
+  line-height:1.2;
+}
+.hero-row p{
+  margin: 2px 0;
+  font-size: 16px;
+  line-height:1.35;
+}
+
+/* Optional: stack on small screens */
+@media (max-width: 680px){
+  .hero-grid{
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto auto auto;
+    row-gap: 10px;
+    justify-content:stretch;
+  }
+  .hero-logo{ grid-row:auto; }
+  .hero-row{ justify-content:center; }
+}
+
+.genai-badge {
+  position: absolute;
+  top: 60px;
+  right: 40px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #072447;        /* navy */
+  background: #f0f2f8;   /* light gray background */
+  padding: 6px 14px;
+  border-radius: 20px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+}
+.hero-grid {
+  position: relative; /* so badge aligns inside hero block */
+}
+
+.post-link {
+  margin-top: 8px;
+  text-align: right;          /* pushes the link to the right */
+  display: block;             /* full width row */
+}
+
+.post-link a {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #0a66c2;
+  text-decoration: none;
+}
+
+.post-link a:hover {
+  text-decoration: underline;
+}
+
+
+
+
+</style>
+</head>
+<body>
+  <div class="wrap">
+    
+<div class="hero-grid">
+  <div class="hero-logo">
+    <img src="data:image/png;base64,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" alt="ENBD" class="logo">
+  </div>
+
+  <div class="genai-badge">⚡Powered by Gen AI</div>
+
+  <div class="hero-row r1">
+    <h1>Twitter Engagement Analysis for Banks</h1>
+  </div>
+
+  <div class="hero-row r2">
+    <p>Duration: 06MAR2026 to 09MAR2026 10:23:00</p>
+  </div>
+
+  <div class="hero-row r3">
+    <p>Number of Banks considered for Analysis: 2</p>
+  </div>
+</div>
+
+    
+<div class="section">
+  <h2>Part 1: Bank Posts Overview</h2>
+ 
+  <table border="1" class="dataframe summary-table">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Bank Name</th>
+      <th>Posts By Bank</th>
+      <th>Total likes for Bank Posts</th>
+      <th>Total comments for Bank Posts</th>
+      <th>Total retweets for Bank Posts</th>
+      <th>Bank posts with 100+ likes</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Emirates NBD Bank (ENBD)</td>
+      <td>26</td>
+      <td>22</td>
+      <td>20</td>
+      <td>2</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <td>Emirates Islamic Bank (EIB)</td>
+      <td>3</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+    
+<div class="section">
+  <h2>Part 2: Customer's mentioned Bank Posts Overview</h2>
+ 
+  <table border="1" class="dataframe summary-table">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Bank Name</th>
+      <th>Customer's post Mentioning Bank</th>
+      <th>Negative Post</th>
+      <th>Total likes for Cust Posts</th>
+      <th>Total comments for Cust Posts</th>
+      <th>Total retwite for Cust Posts</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Emirates NBD Bank (ENBD)</td>
+      <td>293</td>
+      <td>27</td>
+      <td>15790</td>
+      <td>541</td>
+      <td>1580</td>
+    </tr>
+    <tr>
+      <td>Emirates Islamic Bank (EIB)</td>
+      <td>4</td>
+      <td>2</td>
+      <td>6</td>
+      <td>1</td>
+      <td>0</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+    <h2 class='section'>Part 3: Negative Posts by Customer</h2>
+<h3 class='bank-head'>Negative Posts — Emirates NBD Bank (ENBD)</h3>
+
+    <div class="post post-neg">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> FikreeSami</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 09-03-2026</div>
+          <div class="text-summary"><b>Post text:</b> The same excuse Emirates NBD gave when they wanted me to reject @HHShkMohd&#x27;s loan, and I told them to fuck off; he’s the ruler of Dubai. Management rejected his loan anyway and gave it to Shetty instead (NMC). Stupid fuck Indians. When I raised it to the central bank, I got fired.</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>The same excuse Emirates NBD gave when they wanted me to reject @HHShkMohd&#x27;s loan, and I told them to fuck off; he’s the ruler of Dubai.</li><li>Management rejected his loan anyway and gave it to Shetty instead (NMC).</li><li>When I raised it to the central bank, I got fired.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neg">Negative</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 0</div>
+        <div class="chip">💬 Comments: 1</div>
+        <div class="chip">🔁 Retweets: 0</div>
+      </div>
+       
+        <div class="post-link">
+          <a href="https://x.com/FikreeSami/status/2030793698569761181" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post post-neg">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> cookiepolitix</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 06-03-2026</div>
+          <div class="text-summary"><b>Post text:</b> A bank voluntarily removing <mark>fees</mark>. Unprompted. In 2026. Someone check on Emirates NBD, they might be having an existential crisis.</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>Someone check on Emirates NBD, they might be having an existential crisis.</li><li>A bank voluntarily removing fees.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neg">Negative</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 1</div>
+        <div class="chip">💬 Comments: 2</div>
+        <div class="chip">🔁 Retweets: 0</div>
+      </div>
+       
+        <div class="post-link">
+          <a href="https://x.com/cookiepolitix/status/2029875411451248870" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post post-neg">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> OldManM7md</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 08-03-2026</div>
+          <div class="text-summary"><b>Post text:</b> I love Wio but why ENBD</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>I love Wio but why ENBD</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neg">Negative</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 1</div>
+        <div class="chip">💬 Comments: 1</div>
+        <div class="chip">🔁 Retweets: 0</div>
+      </div>
+       
+        <div class="post-link">
+          <a href="https://x.com/OldManM7md/status/2030382704152527349" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post post-neg">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> alihussainmeer1</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 07-03-2026</div>
+          <div class="text-summary"><b>Post text:</b> I’ve been calling for hours. No response. No PNR for 5 people traveling on Wednesday. Payment was successful on Mar 6 (3922 AED). Do not ignore this. Check your DMs and resolve my booking for Ali Hussain Mir and 4 others!</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>Payment was successful on Mar 6 (3922 AED).</li><li>Check your DMs and resolve my booking for Ali Hussain Mir and 4 others!</li><li>No PNR for 5 people traveling on Wednesday.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neg">Negative</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 0</div>
+        <div class="chip">💬 Comments: 1</div>
+        <div class="chip">🔁 Retweets: 1</div>
+      </div>
+       
+        <div class="post-link">
+          <a href="https://x.com/alihussainmeer1/status/2030278666652139863" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post post-neg">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> yyyeeunie</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 07-03-2026</div>
+          <div class="text-summary"><b>Post text:</b> Oh, this better be real; those <mark>fees</mark> are ruining every withdrawal I make. 😭💸💸</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>Oh, this better be real; those fees are ruining every withdrawal I make.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neg">Negative</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 0</div>
+        <div class="chip">💬 Comments: 0</div>
+        <div class="chip">🔁 Retweets: 0</div>
+      </div>
+       
+        <div class="post-link">
+          <a href="https://x.com/yyyeeunie/status/2030035451944521942" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post post-neg">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> BallMbeumo</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 07-03-2026</div>
+          <div class="text-summary"><b>Post text:</b> Fake Emirates NBD is definitely working.</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>Fake Emirates NBD is definitely working.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neg">Negative</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 0</div>
+        <div class="chip">💬 Comments: 0</div>
+        <div class="chip">🔁 Retweets: 0</div>
+      </div>
+       
+        <div class="post-link">
+          <a href="https://x.com/BallMbeumo/status/2030026844003840020" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post post-neg">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> viniciuslisboa</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 06-03-2026</div>
+          <div class="text-summary"><b>Post text:</b> A bank eliminating <mark>fees</mark> during a war that&#x27;s hitting its country with Iranian missiles isn&#x27;t generosity. It&#x27;s liquidity management. When people panic, they withdraw cash. Emirates NBD just removed the friction before the run starts. Watch what the other Gulf banks do in the next 48 hours.</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>A bank eliminating fees during a war that&#x27;s hitting its country with Iranian missiles isn&#x27;t generosity.</li><li>Watch what the other Gulf banks do in the next 48 hours.</li><li>Emirates NBD just removed the friction before the run starts.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neg">Negative</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 0</div>
+        <div class="chip">💬 Comments: 0</div>
+        <div class="chip">🔁 Retweets: 0</div>
+      </div>
+       
+        <div class="post-link">
+          <a href="https://x.com/viniciuslisboa/status/2029961957357617154" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post post-neg">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> Aliciafromfl</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 06-03-2026</div>
+          <div class="text-summary"><b>Post text:</b> Trump&#x27;s assets are the story nobody is covering. Dar Global earnings were filed on February 27, and the bombing started on February 28. Emirates NBD loaned $440 million against projects that are now in a war zone. Kushner took money from Qatar&#x27;s sovereign wealth fund. Albania sold national park land to his family. Trump cares about HIS money.</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>Dar Global earnings were filed on February 27, and the bombing started on February 28.</li><li>Emirates NBD loaned $440 million against projects that are now in a war zone.</li><li>Kushner took money from Qatar&#x27;s sovereign wealth fund.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neg">Negative</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 0</div>
+        <div class="chip">💬 Comments: 0</div>
+        <div class="chip">🔁 Retweets: 0</div>
+      </div>
+       
+        <div class="post-link">
+          <a href="https://x.com/Aliciafromfl/status/2029948424116662681" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post post-neg">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> KRumaiza</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 06-03-2026</div>
+          <div class="text-summary"><b>Post text:</b> I have everything documented: — Signed contract — WhatsApp conversations with staff (Alisha - Sales, Jegan - Manager, Uzma Banu - WhatsApp contact) — Payment receipts from Emirates NBD &amp; First Abu Dhabi Bank — Screenshots of victim reviews on Google None of their numbers work anymore: +971 4 452 5671 / +971 58 105 2330 / +971 58 119 2330</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>I have everything documented: — Signed contract — WhatsApp conversations with staff (Alisha - Sales, Jegan - Manager, Uz…</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neg">Negative</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 0</div>
+        <div class="chip">💬 Comments: 0</div>
+        <div class="chip">🔁 Retweets: 0</div>
+      </div>
+       
+        <div class="post-link">
+          <a href="https://x.com/KRumaiza/status/2029917746495180902" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post post-neg">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> IsmaelJjuuko</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 06-03-2026</div>
+          <div class="text-summary"><b>Post text:</b> UAE&#x27;s second largest bank Emirates NBD eliminates ATM withdrawal and debit card <mark>fees</mark> across the UAE and GCC until March 31st, 2026. They really care about money laundering during chaos.</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>UAE&#x27;s second largest bank Emirates NBD eliminates ATM withdrawal and debit card fees across the UAE and GCC until March 31st, 2026.</li><li>They really care about money laundering during chaos.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neg">Negative</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 0</div>
+        <div class="chip">💬 Comments: 0</div>
+        <div class="chip">🔁 Retweets: 0</div>
+      </div>
+       
+        <div class="post-link">
+          <a href="https://x.com/IsmaelJjuuko/status/2029917326045274219" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post post-neg">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> Aliciafromfl</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 06-03-2026</div>
+          <div class="text-summary"><b>Post text:</b> While you&#x27;re searching those finances, search Dar Global. 7 Trump branded projects across the Arabian Peninsula. $26M in licensing <mark>fees</mark> collected. Emirates NBD loaned $440M against projects now in a war zone. Earnings filed Feb 27. Bombing started Feb 28. His priorities are his money.</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>Emirates NBD loaned $440M against projects now in a war zone.</li><li>7 Trump branded projects across the Arabian Peninsula.</li><li>$26M in licensing fees collected.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neg">Negative</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 0</div>
+        <div class="chip">💬 Comments: 0</div>
+        <div class="chip">🔁 Retweets: 0</div>
+      </div>
+       
+        <div class="post-link">
+          <a href="https://x.com/Aliciafromfl/status/2029909631976259926" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post post-neg">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> vinitmishraG</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 06-03-2026</div>
+          <div class="text-summary"><b>Post text:</b> UAE&#x27;s Emirates NBD has eliminated ATM and debit <mark>fees</mark> until March 2026? What a cute PR stunt from the Gulf petrodollar kings!  
+
+While they complain about &quot;economic strain&quot; from the Iran war, pull billions from US investments, and have relied on American protection for decades—now they act generous with their own citizens?  
+
+Hypocrites! Keep your crumbs, we see through the oil-soaked theater. The US won&#x27;t miss your fake loyalty.</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>While they complain about &quot;economic strain&quot; from the Iran war, pull billions from US investments, and have relied on American protection for decades—now they act generous with their own citizens?</li><li>UAE&#x27;s Emirates NBD has eliminated ATM and debit fees until March 2026?</li><li>Keep your crumbs, we see through the oil-soaked theater.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neg">Negative</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 0</div>
+        <div class="chip">💬 Comments: 0</div>
+        <div class="chip">🔁 Retweets: 0</div>
+      </div>
+       
+        <div class="post-link">
+          <a href="https://x.com/vinitmishraG/status/2029887158321041860" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post post-neg">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> koko_isa8</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 06-03-2026</div>
+          <div class="text-summary"><b>Post text:</b> Hello, we have escalated your case further and our team will <mark>update</mark> you as soon as possible. I have been receiving this message from you for more than a month now and nothing has happened. No one has spoken to me from your end.</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>Hello, we have escalated your case further and our team will update you as soon as possible.</li><li>I have been receiving this message from you for more than a month now and nothing has happened.</li><li>No one has spoken to me from your end.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neg">Negative</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 0</div>
+        <div class="chip">💬 Comments: 0</div>
+        <div class="chip">🔁 Retweets: 0</div>
+      </div>
+       
+        <div class="post-link">
+          <a href="https://x.com/koko_isa8/status/2029886154179580352" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post post-neg">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> joy_ogonna</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 06-03-2026</div>
+          <div class="text-summary"><b>Post text:</b> Finally some love for the wallet. No more getting robbed by that 2am ATM <mark>fee</mark> when you&#x27;re just trying to survive the week. Emirates NBD said, &quot;We see you from afar! Considering moving in, Lol.&quot;</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>No more getting robbed by that 2am ATM fee when you&#x27;re just trying to survive the week.</li><li>Emirates NBD said, &quot;We see you from afar!</li><li>Finally some love for the wallet.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neg">Negative</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 1</div>
+        <div class="chip">💬 Comments: 0</div>
+        <div class="chip">🔁 Retweets: 0</div>
+      </div>
+       
+        <div class="post-link">
+          <a href="https://x.com/joy_ogonna/status/2029867001863139823" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post post-neg">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> ImranBu449</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 06-03-2026</div>
+          <div class="text-summary"><b>Post text:</b> DUBAI IS COLLAPSING. HERE ARE THE NUMBERS. 
+🔴 DFM (Dubai stock market) down 10% in 2 days
+🔴 DFM circuit breaker reduced to a -5% limit to prevent total collapse
+🔴 Emaar Properties DOWN 10% in 2 days
+🔴 Emirates NBD DOWN 10%
+🔴 $75–77 BILLION in UAE market wealth ERASED in 48hrs</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>DUBAI IS COLLAPSING. HERE ARE THE NUMBERS. 🔴 DFM (Dubai stock market) down 10% in 2 days 🔴 DFM circuit breaker reduced t…</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neg">Negative</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 0</div>
+        <div class="chip">💬 Comments: 0</div>
+        <div class="chip">🔁 Retweets: 0</div>
+      </div>
+       
+        <div class="post-link">
+          <a href="https://x.com/ImranBu449/status/2029728191905157367" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post post-neg">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> waladkosti</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 06-03-2026</div>
+          <div class="text-summary"><b>Post text:</b> Everyone should withdraw everything right now.</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>Everyone should withdraw everything right now.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neg">Negative</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 5</div>
+        <div class="chip">💬 Comments: 1</div>
+        <div class="chip">🔁 Retweets: 0</div>
+      </div>
+       
+        <div class="post-link">
+          <a href="https://x.com/waladkosti/status/2029856347122982991" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post post-neg">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> sumitk491984</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 06-03-2026</div>
+          <div class="text-summary"><b>Post text:</b> No <mark>Refund</mark>/No Updates - 49 days and counting by @alfardanuae and @WesternUnion UAE
+
+We processed a money transfer from our @ENBD account in the UAE to @alfardanuae on January 16th, who were supposed to transfer that money to our landlord&#x27;s account via Western Union UAE.</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>No Refund/No Updates - 49 days and counting by @alfardanuae and @WesternUnion UAE We processed a money transfer from our…</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neg">Negative</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 0</div>
+        <div class="chip">💬 Comments: 1</div>
+        <div class="chip">🔁 Retweets: 0</div>
+      </div>
+       
+        <div class="post-link">
+          <a href="https://x.com/sumitk491984/status/2029851083699359752" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post post-neg">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> ShippingManJr</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 06-03-2026</div>
+          <div class="text-summary"><b>Post text:</b> You reply a day later and have the audacity to demand a short-notice cancellation <mark>fee</mark> for golf while missiles and drones are overhead, while everyone else is waiving all sorts of <mark>fees</mark> for cancellations and delays considering the danger above us? What&#x27;s wrong with you people?</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>What&#x27;s wrong with you people?</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neg">Negative</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 0</div>
+        <div class="chip">💬 Comments: 2</div>
+        <div class="chip">🔁 Retweets: 0</div>
+      </div>
+       
+        <div class="post-link">
+          <a href="https://x.com/ShippingManJr/status/2029844503465709666" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post post-neg">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> ShippingManJr</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 06-03-2026</div>
+          <div class="text-summary"><b>Post text:</b> The golf booking site for @EmiratesNBD_AE is down, so I emailed them 4 days before my booking to cancel. They replied 1 day later saying they have to charge a short-notice <mark>fee</mark> since it is now less than 4 days. There are missiles and drones flying over our heads, @EmiratesNBD_AE...</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>They replied 1 day later saying they have to charge a short-notice fee since it is now less than 4 days.</li><li>The golf booking site for @EmiratesNBD_AE is down, so I emailed them 4 days before my booking to cancel.</li><li>There are missiles and drones flying over our heads, @EmiratesNBD_AE...</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neg">Negative</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 2</div>
+        <div class="chip">💬 Comments: 1</div>
+        <div class="chip">🔁 Retweets: 0</div>
+      </div>
+       
+        <div class="post-link">
+          <a href="https://x.com/ShippingManJr/status/2029844154935832852" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post post-neg">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> ouedlaouhomes</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 06-03-2026</div>
+          <div class="text-summary"><b>Post text:</b> UAE stocks are plummeting, and the worst is yet to come. Emirates NBD is down 14%, Dubai Islamic Bank is down 18%, American genocide restaurants are down 13.2%, Tabreed is down 9.5%, and Emaar is down 15%. They have yet to open up the airline stocks!</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>Emirates NBD is down 14%, Dubai Islamic Bank is down 18%, American genocide restaurants are down 13.2%, Tabreed is down 9.5%, and Emaar is down 15%.</li><li>UAE stocks are plummeting, and the worst is yet to come.</li><li>They have yet to open up the airline stocks!</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neg">Negative</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 0</div>
+        <div class="chip">💬 Comments: 0</div>
+        <div class="chip">🔁 Retweets: 0</div>
+      </div>
+       
+        <div class="post-link">
+          <a href="https://x.com/ouedlaouhomes/status/2029828969290203581" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post post-neg">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> ImranGorash</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 06-03-2026</div>
+          <div class="text-summary"><b>Post text:</b> I never expected from you the things which have to be done automatically like mortgage removal in the RTA system, and I have spent more than 30 minutes with an inexperienced agent on a paid call (call center). Really disappointed.</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>I never expected from you the things which have to be done automatically like mortgage removal in the RTA system, and I …</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neg">Negative</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 0</div>
+        <div class="chip">💬 Comments: 0</div>
+        <div class="chip">🔁 Retweets: 0</div>
+      </div>
+       
+        <div class="post-link">
+          <a href="https://x.com/ImranGorash/status/2029805155231879386" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post post-neg">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> kiran_bigboy</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 06-03-2026</div>
+          <div class="text-summary"><b>Post text:</b> DUBAI IS COLLAPSING
+
+DFM (Dubai stock market) down 10% in 2 days
+DFM circuit breaker reduced to a -5% limit to prevent total collapse
+Emaar Properties DOWN 10% in 2 days
+Emirates NBD DOWN 10%
+$75–77 BILLION in UAE market wealth ERASED in 48 hours.</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>DUBAI IS COLLAPSING DFM (Dubai stock market) down 10% in 2 days DFM circuit breaker reduced to a -5% limit to prevent to…</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neg">Negative</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 1</div>
+        <div class="chip">💬 Comments: 0</div>
+        <div class="chip">🔁 Retweets: 0</div>
+      </div>
+       
+        <div class="post-link">
+          <a href="https://x.com/kiran_bigboy/status/2029795643804488143" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post post-neg">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> ImranGorash</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 06-03-2026</div>
+          <div class="text-summary"><b>Post text:</b> Do I need to wait a year to have my mortgage removed from the RTA system? Your WhatsApp service is really not useful as the chatbot is not allowing me to chat with an agent nor can it help me. I paid the full amount of the auto loan on Saturday, February 28, 2026.</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>I paid the full amount of the auto loan on Saturday, February 28, 2026.</li><li>Your WhatsApp service is really not useful as the chatbot is not allowing me to chat with an agent nor can it help me.</li><li>Do I need to wait a year to have my mortgage removed from the RTA system?</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neg">Negative</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 0</div>
+        <div class="chip">💬 Comments: 0</div>
+        <div class="chip">🔁 Retweets: 0</div>
+      </div>
+       
+        <div class="post-link">
+          <a href="https://x.com/ImranGorash/status/2029793040114815441" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post post-neg">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> ruswar</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 06-03-2026</div>
+          <div class="text-summary"><b>Post text:</b> BREAKING
+
+The index of the Dubai stock exchange, shares of the main developer Emaar Properties, and shares of Emirates NBD bank have all fallen by 10% over two days.
+
+Around $77 billion in market capitalization has been lost.
+
+The circuit breaker for stock declines has been lowered to -5% in order to prevent a market crash.</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>BREAKING The index of the Dubai stock exchange, shares of the main developer Emaar Properties, and shares of Emirates NBD bank have all fallen by 10% over two days.</li><li>The circuit breaker for stock declines has been lowered to -5% in order to prevent a market crash.</li><li>Around $77 billion in market capitalization has been lost.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neg">Negative</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 1</div>
+        <div class="chip">💬 Comments: 0</div>
+        <div class="chip">🔁 Retweets: 0</div>
+      </div>
+       
+        <div class="post-link">
+          <a href="https://x.com/ruswar/status/2029773481538371712" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post post-neg">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> Aliciafromfl</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 06-03-2026</div>
+          <div class="text-summary"><b>Post text:</b> Trump cares about his money. Emirates NBD loaned Dar Global $440 million against Trump-branded projects now sitting in an active war zone. That loan is losing value. That collateral is at risk. That&#x27;s the pressure point nobody is covering. Not Congress. Not the bank risk officer in Dubai.</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>Emirates NBD loaned Dar Global $440 million against Trump-branded projects now sitting in an active war zone.</li><li>Not the bank risk officer in Dubai.</li><li>Trump cares about his money.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neg">Negative</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 1</div>
+        <div class="chip">💬 Comments: 0</div>
+        <div class="chip">🔁 Retweets: 0</div>
+      </div>
+       
+        <div class="post-link">
+          <a href="https://x.com/Aliciafromfl/status/2029759261639639051" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post post-neg">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> Aliciafromfl</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 06-03-2026</div>
+          <div class="text-summary"><b>Post text:</b> Emirates NBD loaned $440 million to build Trump projects that are now in a war zone. Eric Trump personally signed the deal with Qatar, with no presidential immunity. The London investor relations team is monitoring the stock decline. A single call from a bank risk officer could end this war faster than Congress.</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>Emirates NBD loaned $440 million to build Trump projects that are now in a war zone.</li><li>A single call from a bank risk officer could end this war faster than Congress.</li><li>Eric Trump personally signed the deal with Qatar, with no presidential immunity.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neg">Negative</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 0</div>
+        <div class="chip">💬 Comments: 0</div>
+        <div class="chip">🔁 Retweets: 0</div>
+      </div>
+       
+        <div class="post-link">
+          <a href="https://x.com/Aliciafromfl/status/2029756567571005567" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post post-neg">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> getmesomewhisky</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 06-03-2026</div>
+          <div class="text-summary"><b>Post text:</b> If Emirates NBD can eliminate ATM <mark>fees</mark>, why can’t the rest of the banking industry?</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>If Emirates NBD can eliminate ATM fees, why can’t the rest of the banking industry?</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neg">Negative</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 8</div>
+        <div class="chip">💬 Comments: 0</div>
+        <div class="chip">🔁 Retweets: 0</div>
+      </div>
+       
+        <div class="post-link">
+          <a href="https://x.com/getmesomewhisky/status/2029867051972710724" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+<h3 class='bank-head'>Negative Posts — Emirates Islamic Bank (EIB)</h3>
+
+    <div class="post post-neg">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> ramsocial</div>
+          <div class="bank"><b>Bank Name:</b> Emirates Islamic Bank (EIB)</div>
+          <div class="date"><b>Post Date:</b> 07-03-2026</div>
+          <div class="text-summary"><b>Post text:</b> Still, my <mark>issue</mark> is not resolved despite multiple attempts, and @emiratesislamic failed to solve it - the worst new customer onboarding experience.</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>Still, my issue is not resolved despite multiple attempts, and @emiratesislamic failed to solve it - the worst new customer onboarding experience.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neg">Negative</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 0</div>
+        <div class="chip">💬 Comments: 1</div>
+        <div class="chip">🔁 Retweets: 0</div>
+      </div>
+       
+        <div class="post-link">
+          <a href="https://x.com/ramsocial/status/2030164781961990431" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post post-neg">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> xzizwadi93209</div>
+          <div class="bank"><b>Bank Name:</b> Emirates Islamic Bank (EIB)</div>
+          <div class="date"><b>Post Date:</b> 06-03-2026</div>
+          <div class="text-summary"><b>Post text:</b> Guys, he&#x27;s from the Emirates. Islamic scum detected.</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>Guys, he&#x27;s from the Emirates.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neg">Negative</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 4</div>
+        <div class="chip">💬 Comments: 0</div>
+        <div class="chip">🔁 Retweets: 0</div>
+      </div>
+       
+        <div class="post-link">
+          <a href="https://x.com/xzizwadi93209/status/2029973419945762829" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+    <h2 class='section'>Part 4: Most Engaged Posts</h2>
+
+    <h3 class="bank-head">Emirates NBD Bank (ENBD)</h3>
+    <div class="grid">
+      <div>
+        <h4> Posts by Bank</h4>
+        
+    <div class="post">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> EmiratesNBD_AE</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 08-03-2026</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>This Zayed Humanitarian Day, we honor the spirit of giving that unites us.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neu">Neutral</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 10</div>
+        <div class="chip">💬 Comments: 14</div>
+        <div class="chip">🔁 etweets: 2</div>
+      </div>
+        
+        <div class="post-link">
+          <a href="https://x.com/EmiratesNBD_AE/status/2030537572955427304" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> EmiratesNBD_AE</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 07-03-2026</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>A small typo or an urgent subject line is all it takes.</li><li>Governments never ask for OTPs or passwords.</li><li>If something feels suspicious, it usually is.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-pos">Positive</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 4</div>
+        <div class="chip">💬 Comments: 1</div>
+        <div class="chip">🔁 etweets: 0</div>
+      </div>
+        
+        <div class="post-link">
+          <a href="https://x.com/EmiratesNBD_AE/status/2030235456827166863" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> EmiratesNBD_AE</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 06-03-2026</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>Do you want to block suspicious WhatsApp calls and group invites?</li><li>Activate the advanced account settings in WhatsApp to restrict unknown contacts.</li><li>Do you want to protect your personal data from online scammers?</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neu">Neutral</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 4</div>
+        <div class="chip">💬 Comments: 2</div>
+        <div class="chip">🔁 etweets: 0</div>
+      </div>
+        
+        <div class="post-link">
+          <a href="https://x.com/EmiratesNBD_AE/status/2029881424388538584" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> EmiratesNBD_EGY</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 07-03-2026</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>Tax registration number: 204-897-319</li><li>For more details: emiratesnbd.com.eg/en/promot… The offer is valid until July 1, 2026.</li><li>Pay with the Youth Titanium Debit Card at Fati’s and get 10% off plus a free Matilda donut.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neu">Neutral</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 1</div>
+        <div class="chip">💬 Comments: 0</div>
+        <div class="chip">🔁 etweets: 0</div>
+      </div>
+        
+        <div class="post-link">
+          <a href="https://x.com/EmiratesNBD_EGY/status/2030282319701905539" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> EmiratesNBD_AE</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 06-03-2026</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>Please mention social media case #980506 in the email subject.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neu">Neutral</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 1</div>
+        <div class="chip">💬 Comments: 0</div>
+        <div class="chip">🔁 etweets: 0</div>
+      </div>
+        
+        <div class="post-link">
+          <a href="https://x.com/EmiratesNBD_AE/status/2029872757182181580" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> EmiratesNBD_AE</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 06-03-2026</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>We kindly request you to send us more details and your registered mobile number via social@emiratesnbd.com and quote Case #980481 for us to assist you better.</li><li>We’re sorry that you experienced this; it is not what we expect our customers to feel or see.</li><li>Hi, thank you for sharing your feedback.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neu">Neutral</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 1</div>
+        <div class="chip">💬 Comments: 0</div>
+        <div class="chip">🔁 etweets: 0</div>
+      </div>
+        
+        <div class="post-link">
+          <a href="https://x.com/EmiratesNBD_AE/status/2029853833967337825" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> EmiratesNBD_AE</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 06-03-2026</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>Hello, we have replied to your message privately.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neu">Neutral</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 1</div>
+        <div class="chip">💬 Comments: 1</div>
+        <div class="chip">🔁 etweets: 0</div>
+      </div>
+        
+        <div class="post-link">
+          <a href="https://x.com/EmiratesNBD_AE/status/2029808416043028825" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> EmiratesNBD_KSA</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 09-03-2026</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>Please share your registered mobile number and Iqama number via direct message, so we can arrange a call back from our team to assist you further.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neu">Neutral</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 0</div>
+        <div class="chip">💬 Comments: 1</div>
+        <div class="chip">🔁 etweets: 0</div>
+      </div>
+        
+        <div class="post-link">
+          <a href="https://x.com/EmiratesNBD_KSA/status/2030892196346405298" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> EmiratesNBD_EGY</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 09-03-2026</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>Please contact us from within Egypt at 16664, and to call from outside Egypt at 202-23661000, and one of our staff will be able to assist you.</li><li>Hello, thank you for reaching out.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neu">Neutral</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 0</div>
+        <div class="chip">💬 Comments: 0</div>
+        <div class="chip">🔁 etweets: 0</div>
+      </div>
+        
+        <div class="post-link">
+          <a href="https://x.com/EmiratesNBD_EGY/status/2030880723561828748" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> EmiratesNBD_AE</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 09-03-2026</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>To ensure a seamless and secure banking experience, please contact our customer support by phone 24/7 or via WhatsApp from 9 AM to 7 PM at 971600540000 for assistance.</li><li>This helps us maintain the highest security standards for your account.</li><li>Thank you for reaching out to us.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neu">Neutral</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 0</div>
+        <div class="chip">💬 Comments: 0</div>
+        <div class="chip">🔁 etweets: 0</div>
+      </div>
+        
+        <div class="post-link">
+          <a href="https://x.com/EmiratesNBD_AE/status/2030879639682314413" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+      </div>
+      <div>
+        <h4> Posts by Customer</h4>
+        
+    <div class="post">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> WhaleInsider</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 06-03-2026</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>Emirates NBD eliminates ATM withdrawal and debit card fees across the UAE and GCC until March 31, 2026.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-pos">Positive</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 9042</div>
+        <div class="chip">💬 Comments: 185</div>
+        <div class="chip">🔁 etweets: 785</div>
+      </div>
+        
+        <div class="post-link">
+          <a href="https://x.com/WhaleInsider/status/2029843054291538308" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> BRICSinfo</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 06-03-2026</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>JUST IN: UAE&#x27;s second largest bank Emirates NBD eliminates ATM withdrawal and debit card fees across the UAE and GCC until March 31st, 2026.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-pos">Positive</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 4886</div>
+        <div class="chip">💬 Comments: 233</div>
+        <div class="chip">🔁 etweets: 612</div>
+      </div>
+        
+        <div class="post-link">
+          <a href="https://x.com/BRICSinfo/status/2029865328277131405" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> A_K_Mandhan</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 08-03-2026</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>Big Alert for UAE JUST IN: UAE&#x27;s second largest bank Emirates NBD eliminates ATM withdrawal and debit card fees across the UAE and GCC until March 31st, 2026.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-pos">Positive</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 793</div>
+        <div class="chip">💬 Comments: 33</div>
+        <div class="chip">🔁 etweets: 57</div>
+      </div>
+        
+        <div class="post-link">
+          <a href="https://x.com/A_K_Mandhan/status/2030476020000948233" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> Addtomutelist</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 07-03-2026</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>It&#x27;s safe to say that after all this, I&#x27;m an ENBD+WIO customer for life.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-pos">Positive</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 187</div>
+        <div class="chip">💬 Comments: 21</div>
+        <div class="chip">🔁 etweets: 6</div>
+      </div>
+        
+        <div class="post-link">
+          <a href="https://x.com/Addtomutelist/status/2030359403434758470" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> BMTheEquityDesk</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 09-03-2026</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>If Dubai wants to maintain its status as the best foreign destination, it should instruct @DIFC to establish straightforward rules for investors.</li><li>Large banks like @RAKBANKlive and @EmiratesNBD_AE should ensure that both existing and new investors have an easy pathway.</li><li>Dubai faces an immediate risk from Singapore.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neu">Neutral</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 128</div>
+        <div class="chip">💬 Comments: 10</div>
+        <div class="chip">🔁 etweets: 7</div>
+      </div>
+        
+        <div class="post-link">
+          <a href="https://x.com/BMTheEquityDesk/status/2030845445501813114" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> gulf_news</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 06-03-2026</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>Emirates NBD eliminates ATM withdrawal and debit card fees across the UAE and GCC, offering customers seamless access to cash and card services until March 31, 2026.</li><li>Discover how this move enhances banking convenience during regional uncertainties.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-pos">Positive</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 119</div>
+        <div class="chip">💬 Comments: 1</div>
+        <div class="chip">🔁 etweets: 21</div>
+      </div>
+        
+        <div class="post-link">
+          <a href="https://x.com/gulf_news/status/2029789355745685987" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> drhossamsamy65</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 06-03-2026</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>The Collapse of Dubai- The beginning of the End - Dubai Financial Market (DFM) has declined by 10% in just two days.</li><li>The UAE government has imposed severe penalties, including a $54,000 fine and up to one year in prison, for discussing the crisis publicly.</li><li>Approximately $75–77 billion in market wealth has been lost in the UAE within 48 hours.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neu">Neutral</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 98</div>
+        <div class="chip">💬 Comments: 4</div>
+        <div class="chip">🔁 etweets: 34</div>
+      </div>
+        
+        <div class="post-link">
+          <a href="https://x.com/drhossamsamy65/status/2029724741813051393" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> TodaysNewsco</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 06-03-2026</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>Emirates NBD eliminates ATM withdrawal and debit card fees across the UAE and GCC until March 31, 2026.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-pos">Positive</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 72</div>
+        <div class="chip">💬 Comments: 2</div>
+        <div class="chip">🔁 etweets: 4</div>
+      </div>
+        
+        <div class="post-link">
+          <a href="https://x.com/TodaysNewsco/status/2029859982674469337" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> TheDailyCPEC</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 06-03-2026</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>Emirates NBD temporarily removes ATM withdrawal and debit card fees to help customers access cash during regional disruptions.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-pos">Positive</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 48</div>
+        <div class="chip">💬 Comments: 0</div>
+        <div class="chip">🔁 etweets: 9</div>
+      </div>
+        
+        <div class="post-link">
+          <a href="https://x.com/TheDailyCPEC/status/2029863015500369948" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> khaleejtimes</div>
+          <div class="bank"><b>Bank Name:</b> Emirates NBD Bank (ENBD)</div>
+          <div class="date"><b>Post Date:</b> 06-03-2026</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>Dubai&#x27;s largest bank also offers free debit card replacements and deliveries within the UAE and abroad until March 31, 2026, to facilitate its customers.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neu">Neutral</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 47</div>
+        <div class="chip">💬 Comments: 1</div>
+        <div class="chip">🔁 etweets: 5</div>
+      </div>
+        
+        <div class="post-link">
+          <a href="https://x.com/khaleejtimes/status/2029924803596165371" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+      </div>
+    </div>
+    <div class="hr"></div>
+    
+
+    <h3 class="bank-head">Emirates Islamic Bank (EIB)</h3>
+    <div class="grid">
+      <div>
+        <h4> Posts by Bank</h4>
+        
+    <div class="post">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> emiratesislamic</div>
+          <div class="bank"><b>Bank Name:</b> Emirates Islamic Bank (EIB)</div>
+          <div class="date"><b>Post Date:</b> 07-03-2026</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>Dear customer, we will connect with you through private messaging to serve you better.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neu">Neutral</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 0</div>
+        <div class="chip">💬 Comments: 0</div>
+        <div class="chip">🔁 etweets: 0</div>
+      </div>
+        
+        <div class="post-link">
+          <a href="https://x.com/emiratesislamic/status/2030171585110311027" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> emiratesislamic</div>
+          <div class="bank"><b>Bank Name:</b> Emirates Islamic Bank (EIB)</div>
+          <div class="date"><b>Post Date:</b> 07-03-2026</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>Dear customer, we will connect with you via private messaging to serve you better.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neu">Neutral</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 0</div>
+        <div class="chip">💬 Comments: 0</div>
+        <div class="chip">🔁 etweets: 0</div>
+      </div>
+        
+        <div class="post-link">
+          <a href="https://x.com/emiratesislamic/status/2030171505582043137" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> emiratesislamic</div>
+          <div class="bank"><b>Bank Name:</b> Emirates Islamic Bank (EIB)</div>
+          <div class="date"><b>Post Date:</b> 06-03-2026</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>Before you click, take a moment.</li><li>Scammers are counting on that.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neu">Neutral</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 0</div>
+        <div class="chip">💬 Comments: 0</div>
+        <div class="chip">🔁 etweets: 0</div>
+      </div>
+        
+        <div class="post-link">
+          <a href="https://x.com/emiratesislamic/status/2029889843581370857" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+      </div>
+      <div>
+        <h4> Posts by Customer</h4>
+        
+    <div class="post">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> xzizwadi93209</div>
+          <div class="bank"><b>Bank Name:</b> Emirates Islamic Bank (EIB)</div>
+          <div class="date"><b>Post Date:</b> 06-03-2026</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>Guys, he&#x27;s from the Emirates.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neg">Negative</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 4</div>
+        <div class="chip">💬 Comments: 0</div>
+        <div class="chip">🔁 etweets: 0</div>
+      </div>
+        
+        <div class="post-link">
+          <a href="https://x.com/xzizwadi93209/status/2029973419945762829" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> SteveHaddy</div>
+          <div class="bank"><b>Bank Name:</b> Emirates Islamic Bank (EIB)</div>
+          <div class="date"><b>Post Date:</b> 08-03-2026</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>Saudi Arabia, Iraq, Kuwait, and the Emirates are now allies, while Britain, Spain, Belgium, and France are so woke that they have lost sight of strategic world relationships.</li><li>Fascinating is this shifting of allies.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neu">Neutral</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 1</div>
+        <div class="chip">💬 Comments: 0</div>
+        <div class="chip">🔁 etweets: 0</div>
+      </div>
+        
+        <div class="post-link">
+          <a href="https://x.com/SteveHaddy/status/2030501054698475626" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> AgenticGuy</div>
+          <div class="bank"><b>Bank Name:</b> Emirates Islamic Bank (EIB)</div>
+          <div class="date"><b>Post Date:</b> 08-03-2026</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>Reza Pahlavi loves our brothers and sisters in the Emirates; the Islamic Republic has occupied Iran for 47 years.</li><li>This is a rescue operation, not a war.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neu">Neutral</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 1</div>
+        <div class="chip">💬 Comments: 0</div>
+        <div class="chip">🔁 etweets: 0</div>
+      </div>
+        
+        <div class="post-link">
+          <a href="https://x.com/AgenticGuy/status/2030377880749015098" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+
+    <div class="post">
+      <div class="head">
+        <div class="meta">
+          <div class="name"><b>Author Name:</b> ramsocial</div>
+          <div class="bank"><b>Bank Name:</b> Emirates Islamic Bank (EIB)</div>
+          <div class="date"><b>Post Date:</b> 07-03-2026</div>
+          <div class="hl-title">Key highlights of Post</div>
+          <ul class='highlights'><li>Still, my issue is not resolved despite multiple attempts, and @emiratesislamic failed to solve it - the worst new customer onboarding experience.</li></ul>
+
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-neg">Negative</span>
+        <span class="tag">Posts by Customer</span>
+      </div>
+      <div class="stats">
+        <div class="chip">👍 Likes: 0</div>
+        <div class="chip">💬 Comments: 1</div>
+        <div class="chip">🔁 etweets: 0</div>
+      </div>
+        
+        <div class="post-link">
+          <a href="https://x.com/ramsocial/status/2030164781961990431" target="_blank" rel="noopener noreferrer">
+            🔗 X post
+          </a>
+        </div>
+        
+    </div>
+    
+      </div>
+    </div>
+    <div class="hr"></div>
+    
+  </div>
+</body>
+</html>
